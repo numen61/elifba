@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Elifba: Hangisi?</title>
+<meta name="claude:search" content="Elifba alıştırması. Noktasıyla ayrılan veya şekli birbirine benzeyen Arap harfleri büyük kartlarda yan yana durur, sayfa bir harfin adını sorar ve öğrenci doğru karta dokunur. Noktası farklı, şekli benzer, karma ve kelime içinde olmak üzere dört oyun türü vardır. Kelime içinde türünde Arapça bir kelimede renkli gösterilen harfin adı sorulur. Arabic alphabet quiz for similar letters.">
+<link href="https://fonts.googleapis.com/css2?family=Scheherazade+New:wght@600&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd84d,#17324a);--ink:light-dark(#17324a,#fff3c4);--card:light-dark(#fff,#234a6b);--hl:light-dark(#e0201b,#ffd84d);--ok:#1c8a4b;--no:#c8322b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 17px/1.5 Nunito,sans-serif}
+main{max-width:960px;margin:auto;padding:20px 16px 32px;text-align:center}
+h1{font-size:clamp(32px,7vw,52px);font-weight:800;line-height:1.1;margin:24px 0}
+#cards{display:flex;gap:12px;direction:rtl}
+button,select{font:inherit;color:inherit;cursor:pointer;min-height:44px;border:2px solid var(--ink);border-radius:12px;background:var(--card);padding:6px 16px}
+:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+#cards button{flex:1;border-radius:20px;padding:8px 4px 14px}
+#cards b{display:block;font:600 clamp(84px,21vw,180px)/1.5 "Scheherazade New",serif;padding-bottom:.22em}
+#cards span{visibility:hidden}
+#cards .show span{visibility:visible}
+#cards .ok{background:var(--ok);color:#fff}#cards .no{background:var(--no);color:#fff}
+#word{background:var(--card);border-radius:20px;margin:20px 0 0;font:600 clamp(104px,28vw,210px)/1.5 "Scheherazade New",serif;padding-bottom:.26em}
+#word i{font-style:normal;color:var(--hl)}
+#cards.w{direction:ltr}#cards.w button{padding:18px 4px;font-size:clamp(20px,5vw,30px);font-weight:800}
+#msg [lang=ar]{font:600 44px/1 "Scheherazade New",serif;vertical-align:middle}
+#msg{min-height:30px;margin:16px 0;font-size:20px}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+#modes{margin-bottom:14px}#modes [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+select{max-width:100%}
+#next{background:var(--ink);color:var(--bg);padding:6px 32px}
+</style></head><body><main>
+<div class="row" id="modes" role="group" aria-label="Oyun türü"><button id="m-nokta" data-m="nokta">Noktası farklı</button><button id="m-sekil" data-m="sekil">Şekli benzer</button><button id="m-karma" data-m="karma">Karma</button><button id="m-kelime" data-m="kelime">Kelime içinde</button></div>
+<div class="row"><label for="grp">Harfler:</label><select id="grp"></select><span id="score"></span></div>
+<div id="word" lang="ar" dir="rtl" hidden></div>
+<h1 id="q" aria-live="polite"></h1>
+<div id="cards"></div>
+<p id="msg" role="status"></p>
+<div class="row"><button id="next">Sonraki</button><button id="reset">Puanı sıfırla</button></div>
+</main><script>{
+const G=[
+ [['ب','Be'],['ت','Te'],['ث','Se (peltek)']],
+ [['ج','Cim'],['ح','Ha'],['خ','Hı']],
+ [['د','Dal'],['ذ','Zel (peltek)']],
+ [['ر','Ra'],['ز','Ze']],
+ [['س','Sin'],['ش','Şın']],
+ [['ص','Sad'],['ض','Dad']],
+ [['ط','Tı'],['ظ','Zı']],
+ [['ع','Ayn'],['غ','Gayn']],
+ [['ف','Fe'],['ق','Kaf']],
+ [['ن','Nun'],['ب','Be'],['ي','Ye']],
+ // Buradan sonrası şekli benzeyen harfler (bkz. SHAPE)
+ [['س','Sin'],['ص','Sad']],
+ [['ش','Şın'],['ض','Dad']],
+ [['ص','Sad'],['ط','Tı']],
+ [['ض','Dad'],['ظ','Zı']],
+ [['د','Dal'],['ر','Ra'],['و','Vav']],
+ [['ذ','Zel (peltek)'],['ز','Ze']],
+ [['ح','Ha'],['ع','Ayn']],
+ [['خ','Hı'],['غ','Gayn']],
+ [['ق','Kaf'],['و','Vav']],
+ [['ك','Kef'],['ل','Lam']],
+ [['ا','Elif'],['ل','Lam']],
+ [['م','Mim'],['ه','He']]
+];
+const SHAPE=10,inMode=i=>s.mode==='karma'||(i>=SHAPE)===(s.mode==='sekil');
+const $=i=>document.getElementById(i),rnd=a=>a[Math.floor(Math.random()*a.length)];
+let s={mode:'nokta',grp:'all',cur:null,ans:'',order:[],picked:[],right:0,total:0};
+// Kelime içinde türü: kelimeler ve sık karışan harfler
+const WORDS='كتاب قلم بيت باب شمس قمر نور مسجد صبر فجر عصر ظهر مغرب حمد رب ملك يوم دين صراط غفور رحيم كريم عليم خبير سميع بصير حكيم عظيم لطيف شكور نار ذكر فضل خير ليل نهار قلب وجه عين لسان كوثر فيل قريش ناس فلق عرش كرسي ثواب حج صوم طعام ظلم غيب حديث رزق عزيز بحر جبل نجم ذهب مطر مريض بعض حفيظ تراب خوف ثمر لذيذ غنم شجر هدهد'.split(' ');
+const NAME=Object.fromEntries(G.flat().map(([l,n])=>[l,n.replace(' (peltek)','')]));
+const NEAR={'ف':'قغعمك','ق':'فغع','ك':'فلق','ع':'غفم','غ':'عفق','م':'فعه','ه':'معو','ب':'تثني','ت':'بثني','ث':'بتني','ن':'بتثي','ي':'بتثن','ل':'اك','ا':'لد'};
+const SPOTS={};
+WORDS.forEach(w=>[...w].forEach((l,i)=>(SPOTS[l]??=[]).push([w,i])));
+const LETTERS=Object.keys(NAME).filter(l=>SPOTS[l]).sort((a,b)=>a.localeCompare(b,'ar'));
+// Soru eki son sesliye uyar: Kef mi, Dal mı, Nun mu
+const mi=n=>n+' '+({a:'mı',ı:'mı',e:'mi',i:'mi',o:'mu',u:'mu',ö:'mü',ü:'mü'})[n.toLocaleLowerCase('tr').match(/[aıeioöuü]/g).pop()];
+// Harf ayrı renkte olsa da yanındakilere bitişik kalsın diye araya görünmez birleştirici konur
+function paint(w,i){
+ const J='\u200d',c=[...w],no='ادذرزو',a=i>0&&!no.includes(c[i-1])?J:'',b=i<c.length-1&&!no.includes(c[i])?J:'';
+ return c.slice(0,i).join('')+a+'<i>'+a+c[i]+b+'</i>'+b+c.slice(i+1).join('')
+}
+function askWord(){
+ const old=s.word+s.at;let l,w,i;
+ do{l=s.grp==='all'?rnd(LETTERS):s.grp;[w,i]=rnd(SPOTS[l])}while(w+i===old&&(s.grp==='all'||SPOTS[l].length>1));
+ const near=G.filter(g=>g.some(x=>x[0]===l)).flat().map(x=>x[0]).concat([...(NEAR[l]||'')]);
+ const other=[...new Set([...mix(near),...mix(LETTERS)])].filter(x=>x!==l).slice(0,2);
+ s.word=w;s.at=i;s.ans=l;s.order=mix([l,...other]).map(x=>[x,NAME[x]]);s.picked=[];draw()
+}
+function drawWord(done){
+ $('word').innerHTML=paint(s.word,s.at);
+ $('q').textContent=s.order.map(l=>mi(l[1])).join(', ')+'?';
+ $('cards').innerHTML=s.order.map(l=>`<button data-l="${l[0]}" class="show ${s.picked.includes(l[0])?(l[0]===s.ans?'ok':'no'):''}"><span>${l[1]}</span></button>`).join('');
+ $("msg").innerHTML=done?`Aferin, doğru! ${NAME[s.ans]} tek başına böyle yazılır: <span lang="ar">${s.ans}</span>`:s.picked.length?'Olmadı, tekrar dene.':'Renkli harf hangisi?'
+}
+function groups(){
+ if(s.mode==='kelime')$('grp').innerHTML='<option value="all">Hepsi (karışık)</option>'+LETTERS.map(l=>`<option value="${l}">${NAME[l]}</option>`).join('');else
+ $('grp').innerHTML='<option value="all">Hepsi (karışık)</option>'+G.map((g,i)=>inMode(i)?`<option value="${i}">${g.map(l=>l[1].replace(' (peltek)','')).join(', ')}</option>`:'').join('');
+ document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===s.mode))
+}
+function mix(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function ask(){
+ if(s.mode==='kelime')return askWord();
+ const old=s.cur+s.ans;let g,l;
+ do{g=s.grp==='all'?rnd(G.map((_,i)=>i).filter(inMode)):+s.grp;l=rnd(G[g])}while(g+l[0]===old);
+ s.cur=g;s.ans=l[0];s.order=mix(G[g]);s.picked=[];draw()
+}
+function draw(){
+ const name=s.order.find(l=>l[0]===s.ans)[1],done=s.picked.includes(s.ans);
+ $('grp').value=s.grp;
+ const word=s.mode==='kelime';$('word').hidden=!word;$('cards').className=word?'w':'';
+ if(word)drawWord(done);else{
+ $('q').textContent=`Hangisi “${name}”?`;
+ $('cards').innerHTML=s.order.map((l,i)=>{const p=s.picked.includes(l[0]);
+  return `<button data-l="${l[0]}" aria-label="${i+1}. harf${p||done?': '+l[1]:''}" class="${p?(l[0]===s.ans?'ok':'no'):''} ${p||done?'show':''}"><b lang="ar">${l[0]}</b><span>${l[1]}</span></button>`}).join('');
+ $('msg').textContent=done?'Aferin, doğru!':s.picked.length?'Olmadı, tekrar dene.':''}
+ $('score').textContent=`İlk denemede doğru: ${s.right} / ${s.total}`;
+ window.claude?.hot?.snapshot(()=>s)
+}
+$('cards').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;const l=b.dataset.l;
+ if(s.picked.includes(s.ans)||s.picked.includes(l))return;
+ if(!s.picked.length){s.total++;if(l===s.ans)s.right++}
+ s.picked.push(l);draw();
+ (l===s.ans?$('next'):$('cards').querySelector(`[data-l="${l}"]`)).focus({preventScroll:true})
+};
+$('modes').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.m===s.mode)return;s.mode=b.dataset.m;s.grp='all';groups();ask()};
+$('next').onclick=ask;
+$('reset').onclick=()=>{s.right=s.total=0;ask()};
+$('grp').onchange=e=>{s.grp=e.target.value;ask()};
+const start=d=>{if(d&&d.order){s={mode:'nokta',...d};groups();draw()}else{groups();ask()}};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}</script></body></html>
