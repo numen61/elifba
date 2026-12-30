@@ -102,22 +102,17 @@ function drawWord(done){
 }
 // Harekeli okuma: aynı harekeyi alan üç harf, ayrı ve birleşik
 const HAREKE={ustun:'\u064e',esre:'\u0650',otre:'\u064f'};
-const NOJOIN='ادذرزو',ALL=Object.keys(NAME),count={},seen=new Set();
-// Yan yana gelince uygunsuz bir kelime gibi okunabilecek dizilişler
-const BAD=/نيك|طيز|زني|شرج|قحب|لوط|عهر|فرج|زبر|[سصث][كق]|ير[كقخ]/;
+// Üstün: Kur'an'da bu harekeyle geçen kelimeler
+const USTUN='ختم ذهب حذر جعل امر خلق فتح كسب نبذ كفر حضر كتم ترك كتب فرض ظلم بعث فصل سلف دخل وجد مثل اخذ صدق عمل نكح شجر قتل عرض وعد وقع معك طبع هلك اكل عشر يدك سكن بلغ افل فطر ظهر بطن رجع سكت فعل نكص سبق نفر صرف قدم عدد جرم احد سرق رفع جهر صلح مكر ضرب وهب كشف شرح منع نزل وهن حمل تقع غضب مطر مرج شكر ولك ورد اجل لمع لعن غفر ابق ولد كذب حكم شرع بسط صبر تضع نظر عزم سقر زعم عبس وزر وسق جمع وقب حسد حجر بقر عنت سلم قمر يسع جبل قصص بلد بصر حزن لمم ذكر عبد صدف نذر نزع بطل خلف قعد سجد زهق فسق خرج سلك مكث نفخ قذف عقر وضع بسر خسف حشر قدر';
+// Ötre: Kur'an'da üç harfi de ötreli kelimeler
+const OTRE='رسل اذن خلق سدس ثلث ربع ثمن حرم نذر عمر صحف خشب حمر سرر كتب اكل نزل';
+// Kur'an kelimelerinin harfleri; elifbalardaki gibi üç harfe de aynı hareke konur, sesi yakın harfler yan yana gelmez
+const KOK='بعد قبل علم نفس بعض ذكر فضل ملك خلق رزق بحر شمس حمد مثل فلك حكم عرش كفر سبع سحر عبد قسط عدن صبر عدل نصر سمع فتح صدق شهر مكر رجز ظلم فصل حرث نفع رجس ضعف قتل عجل جمع حسن حزب قرن نخل حمل عزم فجر كره خمر قرض لحم زرع خلد سجن عشر جهر حجر قدر سبت عسر رشد مهد رعب جهد نعم صبح خضر متن بعث نذر مصر نصف كرب تسع كهف شرب صرح شرك طرف رجع صلح ضرب سلم خلف خرج حشر برق شطر قرح قلب كفل بشر مهل نكر فرد طفل مقت بطش نجم عرض فعل سبق صرف كشف شكر لعن بسط حزن مكث غلف دفع بخل سحت دمع عرف نزغ حرب ذرع بخس بضع صفح خبر عذر قطر صنع نسف برد عذب ملح فرق نمل سدر دهر حبل عصف خسر سبح ختم ذهب حذر جعل كسب نبذ حضر كتم ترك كتب فرض سلف دخل عمل شجر طبع هلك بلغ فطر ظهر بطن نكص نفر قدم جرم سرق رفع شرح منع نزل غضب مطر مرج غفر كذب شرع نظر زعم عبس حسد بقر عنت قمر جبل بلد بصر صدف نزع بطل قعد سجد زهق سلك نفخ قذف عقر بسر خسف بكر نسل جسم صلد فقر رمز درك رطب معز كلب زحف ركب ركن رفد خبز رحل رعد قصد فرث نحل صدر رجم عقب نبغ غصب رحم ستر ردم نقب عظم جذع حتم ركز زرق همس هضم رتق حرف بدن دهن قبض رهط رهب سرد خمط شعر زجر بعل خصم مسح ضغث كبر بدع لحن طلع لبس كسف نحس مزن حرد هجر نشر قصر صفر غرق نشط غلب كدح صلب صدع هزل شفع صخر ضبح قدح نقع عصر وعد ولد وجد ورد وضع وزن وتر وقر يسر يبس امر اجل اثر اكل اسف';
+const LIST={ustun:USTUN.split(' '),esre:['ابل',...KOK.split(' ')],otre:[...new Set((OTRE+' '+KOK).split(' '))]},deck={};
+// Liste karıştırılır, bitmeden hiçbir kelime tekrar gelmez
 function triple(h){
- let best=null,min=1e9;
- for(let k=0;k<60;k++){
-  const w=mix(ALL).slice(0,3),x=w.join('');
-  // Elif yalnız başta gelir, en az iki harf birbirine bitişir
-  if(w.indexOf('ا')>0||(NOJOIN.includes(w[0])&&NOJOIN.includes(w[1]))||BAD.test(x)||seen.has(h+x))continue;
-  const c=w.reduce((n,l)=>n+(count[l]||0),0);
-  if(c<min){min=c;best=w}
-  if(k>12&&best)break
- }
- best??=['ب','ت','ث'];
- best.forEach(l=>count[l]=(count[l]||0)+1);seen.add(h+best.join(''));
- return best.join('')
+ if(!deck[h]?.length)deck[h]=mix(LIST[h]);
+ return deck[h].pop()
 }
 function askRead(){
  s.har??='ustun';
@@ -125,7 +120,7 @@ function askRead(){
 }
 function drawRead(){
  document.querySelectorAll('#har button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.h===s.har));
- $('q').textContent='Önce ayrı, sonra birleşik oku';$('msg').textContent='';
+ $('q').textContent='Önce ayrı, sonra birleşik oku';$('msg').textContent=s.har==='ustun'?'Kur’an’da geçen kelimeler':'Harfler Kur’an kelimelerinden, harekeler alıştırma için';
  $('read').innerHTML=s.sets.map(([h,w])=>{const m=HAREKE[h],c=[...w].map(l=>l+m);
   return `<section><div class="ayri" lang="ar">${c.map(x=>`<span>${x}</span>`).join('')}</div><div class="bir" lang="ar">${c.join('')}</div></section>`}).join('');
  window.claude?.hot?.snapshot(()=>s)
