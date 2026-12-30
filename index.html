@@ -2,7 +2,7 @@
 <html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Elifba: Hangisi?</title>
-<meta name="claude:search" content="Elifba alıştırması. Noktasıyla ayrılan veya şekli birbirine benzeyen Arap harfleri büyük kartlarda yan yana durur, sayfa bir harfin adını sorar ve öğrenci doğru karta dokunur. Noktası farklı, şekli benzer, karma ve kelime içinde olmak üzere dört oyun türü vardır. Kelime içinde türünde Arapça bir kelimede renkli gösterilen harfin adı sorulur. Harekeli okuma kısmında üstün, esre veya ötre almış üç harf önce ayrı, altında birleşik yazılır. Arabic alphabet quiz for similar letters.">
+<meta name="claude:search" content="Elifba alıştırması. Noktasıyla ayrılan veya şekli birbirine benzeyen Arap harfleri büyük kartlarda yan yana durur, sayfa bir harfin adını sorar ve öğrenci doğru karta dokunur. Noktası farklı, şekli benzer, karma ve kelime içinde olmak üzere dört oyun türü vardır. Kelime içinde türünde Arapça bir kelimede renkli gösterilen harfin adı sorulur. Harekeli okuma kısmında üstün, esre veya ötre seçilir, o harekeyi alan üç harf önce ayrı, altında birleşik yazılır. Arabic alphabet quiz for similar letters.">
 <link href="https://fonts.googleapis.com/css2?family=Scheherazade+New:wght@600&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#17324a;--ink:#fff3c4;--card:#234a6b;--hl:#ffd84d;--ok:#1c8a4b;--no:#c8322b}
@@ -24,20 +24,21 @@ button,select{font:inherit;color:inherit;cursor:pointer;min-height:44px;border:2
 #msg [lang=ar]{font:600 44px/1 "Scheherazade New",serif;vertical-align:middle}
 #read{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px}
 #read section{background:var(--card);border-radius:20px;padding:12px 10px 6px}
-#read h2{font-size:18px;margin:0}
+#har button{font-size:20px;padding:6px 24px}
 #read div{direction:rtl;font:600 64px/1.8 "Scheherazade New",serif;padding-bottom:.32em}
 #read .ayri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:2px solid var(--bg)}
 #read .bir{font-size:84px;color:var(--hl);white-space:nowrap}
 [hidden]{display:none!important}
 #msg{min-height:30px;margin:16px 0;font-size:20px}
 .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
-#modes{margin-bottom:14px}#modes [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#modes{margin-bottom:14px}#modes [aria-pressed=true],#har [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 select{max-width:100%}
 #next{background:var(--ink);color:var(--bg);padding:6px 32px}
 </style></head><body><main>
 <div class="row" id="modes" role="group" aria-label="Oyun türü"><button id="m-nokta" data-m="nokta">Noktası farklı</button><button id="m-sekil" data-m="sekil">Şekli benzer</button><button id="m-karma" data-m="karma">Karma</button><button id="m-kelime" data-m="kelime">Kelime içinde</button><button id="m-hareke" data-m="hareke">Harekeli okuma</button></div>
 <div class="row"><label for="grp" id="lbl">Harfler:</label><select id="grp"></select><span id="score"></span></div>
 <div id="word" lang="ar" dir="rtl" hidden></div>
+<div class="row" id="har" role="group" aria-label="Hareke" hidden><button id="h-ustun" data-h="ustun">Üstün</button><button id="h-esre" data-h="esre">Esre</button><button id="h-otre" data-h="otre">Ötre</button></div>
 <h1 id="q" aria-live="polite"></h1>
 <div id="cards"></div>
 <div id="read" hidden></div>
@@ -100,7 +101,7 @@ function drawWord(done){
  $("msg").innerHTML=done?`Aferin, doğru! ${NAME[s.ans]} tek başına böyle yazılır: <span lang="ar">${s.ans}</span>`:s.picked.length?'Olmadı, tekrar dene.':'Renkli harf hangisi?'
 }
 // Harekeli okuma: aynı harekeyi alan üç harf, ayrı ve birleşik
-const HAREKE={ustun:['Üstün','\u064e'],esre:['Esre','\u0650'],otre:['Ötre','\u064f']};
+const HAREKE={ustun:'\u064e',esre:'\u0650',otre:'\u064f'};
 const NOJOIN='ادذرزو',ALL=Object.keys(NAME),count={},seen=new Set();
 // Yan yana gelince uygunsuz bir kelime gibi okunabilecek dizilişler
 const BAD=/نيك|طيز|زني|شرج|قحب|لوط|عهر|فرج|زبر|[سصث][كق]|ير[كقخ]/;
@@ -119,17 +120,17 @@ function triple(h){
  return best.join('')
 }
 function askRead(){
- const h=Object.keys(HAREKE),list=s.grp==='all'?h:[s.grp,s.grp,s.grp];
- s.sets=list.map(x=>[x,triple(x)]);draw()
+ s.har??='ustun';
+ s.sets=[0,1,2].map(()=>[s.har,triple(s.har)]);draw()
 }
 function drawRead(){
- $('grp').value=s.grp;$('q').textContent='Önce ayrı, sonra birleşik oku';$('msg').textContent='';
- $('read').innerHTML=s.sets.map(([h,w])=>{const [n,m]=HAREKE[h],c=[...w].map(l=>l+m);
-  return `<section><h2>${n}</h2><div class="ayri" lang="ar">${c.map(x=>`<span>${x}</span>`).join('')}</div><div class="bir" lang="ar">${c.join('')}</div></section>`}).join('');
+ document.querySelectorAll('#har button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.h===s.har));
+ $('q').textContent='Önce ayrı, sonra birleşik oku';$('msg').textContent='';
+ $('read').innerHTML=s.sets.map(([h,w])=>{const m=HAREKE[h],c=[...w].map(l=>l+m);
+  return `<section><div class="ayri" lang="ar">${c.map(x=>`<span>${x}</span>`).join('')}</div><div class="bir" lang="ar">${c.join('')}</div></section>`}).join('');
  window.claude?.hot?.snapshot(()=>s)
 }
 function groups(){
- if(s.mode==='hareke')$('grp').innerHTML='<option value="all">Hepsi</option>'+Object.entries(HAREKE).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');else
  if(s.mode==='kelime')$('grp').innerHTML='<option value="all">Hepsi (karışık)</option>'+LETTERS.map(l=>`<option value="${l}">${NAME[l]}</option>`).join('');else
  $('grp').innerHTML='<option value="all">Hepsi (karışık)</option>'+G.map((g,i)=>inMode(i)?`<option value="${i}">${g.map(l=>l[1].replace(' (peltek)','')).join(', ')}</option>`:'').join('');
  document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===s.mode))
@@ -144,8 +145,8 @@ function ask(){
 }
 function draw(){
  const read=s.mode==='hareke';
- $('read').hidden=!read;$('cards').hidden=$('score').hidden=$('reset').hidden=read;
- $('lbl').textContent=read?'Hareke:':'Harfler:';$('next').textContent=read?'Yeni harfler':'Sonraki';
+ $('read').hidden=$('har').hidden=!read;$('grp').hidden=$('lbl').hidden=$('cards').hidden=$('score').hidden=$('reset').hidden=read;
+ $('next').textContent=read?'Yeni harfler':'Sonraki';
  if(read){$('word').hidden=true;return drawRead()}
  const name=s.order.find(l=>l[0]===s.ans)[1],done=s.picked.includes(s.ans);
  $('grp').value=s.grp;
@@ -165,6 +166,7 @@ $('cards').onclick=e=>{
  s.picked.push(l);draw();
  (l===s.ans?$('next'):$('cards').querySelector(`[data-l="${l}"]`)).focus({preventScroll:true})
 };
+$('har').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.h===s.har)return;s.har=b.dataset.h;ask()};
 $('modes').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.m===s.mode)return;s.mode=b.dataset.m;s.grp='all';groups();ask()};
 $("next").onclick=()=>{ask();if(s.mode==="hareke")$("q").scrollIntoView({block:"start"})};
 $('reset').onclick=()=>{s.right=s.total=0;ask()};
